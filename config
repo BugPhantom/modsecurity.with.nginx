@@ -1,0 +1,38 @@
+#Install the necessary packages
+sudo apt update && sudo apt install libnginx-mod-security2 modsecurity-crs
+
+# Prepare the basic settings file (Environment Setup)
+#Explanation: Create a special folder for the settings within the Nginx path, and copy the sample settings file to begin customizing it.
+bash sudo mkdir -p /etc/nginx/modsec/ 
+sudo cp /etc/modsecurity/modsecurity.conf-recommended /etc/nginx/modsec/modsecurity.conf
+
+# Activate "Block" mode and correct compatibility (Core Tuning)
+sudo nano /etc/nginx/modsec/modsecurity.conf
+
+SecRuleEngine DetectionOnly By changing to SecRuleEngine On
+
+#To ensure effective blocking and disable commands that conflict with Nginx, such as
+SecRequestBodyInMemoryLimit => By changing to #SecRequestBodyInMemoryLimit
+
+#Create the main control file (Main Configuration)
+#Create an "assembly" file that lists all the components. Place the following in it:
+# --- 1. Loading the Engine's Basic Settings ---
+# This file contains the Blocking Mode (On), memory settings, and logs.
+include /etc/nginx/modsec/modsecurity.conf
+
+# --- 2. Loading the OWASP CRS Configuration ---
+# This file defines the required "Scores" for attack blocking.
+include /etc/modsecurity/crs/crs-setup.conf
+
+# --- 3. Loading the Comprehensive Protection Rules (OWASP Rules) ---
+# The following line contains all the protection rules for SQLi, XSS, LFI, and others.
+include /usr/share/modsecurity-crs/rules/*.conf
+
+
+#Connect ModSecurity to your website (Nginx Integration)
+#Command: Modify the server file in /etc/nginx/sites-available/
+nano yourdomain.config.file
+#Explanation: Add the following lines inside the server block:
+
+modsecurity on;
+modsecurity_rules_file /etc/nginx/modsec/main.conf;
